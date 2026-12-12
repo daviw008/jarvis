@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#040a18">
+<title>JARVIS AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#040a18;--panel:rgba(16,40,84,.55);--line:rgba(56,232,255,.24);--blue:#2f7bff;--cyan:#38e8ff;--text:#dcecff;--muted:#8aa8d0;--bad:#ff6b7f;--c:var(--cyan);--spd:14s;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{display:flex;flex-direction:column;height:100dvh;overflow:hidden;color:var(--text);font:16px/1.45 "Chakra Petch",system-ui,sans-serif;background:radial-gradient(ellipse at 50% 25%,#0c2456,var(--bg) 68%);padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;background-image:radial-gradient(1px 1px at 20% 30%,var(--cyan),transparent),radial-gradient(1px 1px at 70% 60%,var(--blue),transparent),radial-gradient(1px 1px at 45% 85%,#fff,transparent);background-size:190px 230px;animation:drift 60s linear infinite}
+body[data-state=listening]{--c:#4dffc3;--spd:5s}
+body[data-state=thinking]{--c:#9a85ff;--spd:1.8s}
+body[data-state=speaking]{--spd:6s}
+body[data-state=error]{--c:var(--bad);--spd:30s}
+button,input{font:inherit;color:inherit;border:1px solid var(--line);border-radius:12px;background:var(--panel);min-height:46px;padding:0 14px}
+button{cursor:pointer}
+button:disabled{opacity:.45}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;position:relative}
+h1{font-size:1.35rem;letter-spacing:.32em;color:var(--cyan);text-shadow:0 0 14px var(--blue)}
+time,#conn{font-size:.8rem;color:var(--muted)}
+#conn::before{content:"●";margin-right:6px}
+#conn.ok::before{color:#4dffc3}#conn.bad::before{color:var(--bad)}
+main{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;width:100%;max-width:640px;margin:0 auto}
+#login{justify-content:center;gap:12px}
+#login input,#login button{width:100%;margin-bottom:12px}
+#login button,#send{background:linear-gradient(135deg,var(--blue),#0aa7d8);font-weight:700}
+#loginErr{color:var(--bad);text-align:center}
+#hud{display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 0}
+#core{--s:min(56vw,28dvh,230px);width:var(--s);height:var(--s);min-height:0;position:relative;border:0;background:none;border-radius:50%;padding:0;flex:none;transition:width .4s,height .4s}
+.chatting #core{--s:min(30vw,15dvh,125px)}
+#core i{position:absolute;border-radius:50%}
+.r1{inset:0;background:repeating-conic-gradient(var(--c) 0 1deg,transparent 0 6deg);-webkit-mask:radial-gradient(closest-side,transparent 87%,#000 88%);mask:radial-gradient(closest-side,transparent 87%,#000 88%);animation:spin calc(var(--spd)*4) linear infinite}
+.r2{inset:10%;background:conic-gradient(var(--c) 0 25%,transparent 0 36%,var(--blue) 0 60%,transparent 0 74%,var(--c) 0 82%,transparent 0);-webkit-mask:radial-gradient(closest-side,transparent 89%,#000 91%);mask:radial-gradient(closest-side,transparent 89%,#000 91%);animation:spin var(--spd) linear infinite}
+.r3{inset:20%;border:1px dashed var(--c);animation:spin var(--spd) linear infinite reverse}
+.orb{inset:29%;background:radial-gradient(circle,#fff,var(--c) 24%,var(--blue) 52%,transparent 72%);box-shadow:0 0 46px 4px color-mix(in srgb,var(--c) 40%,transparent);animation:breathe 4s ease-in-out infinite}
+[data-state=listening] .orb{animation-duration:1s}
+[data-state=thinking] .orb{animation-duration:.8s}
+[data-state=speaking] .orb{animation:talk .38s ease-in-out infinite alternate}
+#state{color:var(--c);font-weight:500}
+#log{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:6px 0}
+.msg{max-width:88%;padding:10px 13px;border-radius:14px;border:1px solid var(--line);background:var(--panel);white-space:pre-wrap;overflow-wrap:anywhere;backdrop-filter:blur(8px)}
+.user{align-self:flex-end;background:rgba(47,123,255,.28)}
+.model{align-self:flex-start}
+.erro{align-self:center;color:var(--bad);font-size:.9rem;border-color:rgba(255,107,127,.4)}
+.hint{margin:auto;color:var(--muted);text-align:center}
+#bar{display:flex;gap:8px;padding:6px 0}
+#text{flex:1;min-width:0}
+#mic{width:56px;min-height:56px;border-radius:50%;flex:none;border-color:var(--cyan);box-shadow:0 0 18px rgba(56,232,255,.35);display:grid;place-items:center;padding:0}
+#mic.on{background:#0d6b55;border-color:#4dffc3}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding-bottom:8px}
+nav button{font-size:.78rem;padding:0 4px}
+dialog{margin:auto auto 0;width:100%;max-width:640px;max-height:78dvh;color:var(--text);background:#08162f;border:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px}
+dialog::backdrop{background:rgba(0,5,15,.7)}
+dialog header{padding:0 0 12px}
+h2{font-size:1.1rem}h3{font-size:1rem;margin:16px 0 8px}
+#sheetBody>*{width:100%;margin-bottom:8px;overflow-wrap:anywhere}
+#sheetBody button{text-align:left;padding:8px 14px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes breathe{50%{transform:scale(1.13)}}
+@keyframes talk{from{transform:scale(.88)}to{transform:scale(1.22)}}
+@keyframes drift{to{background-position:190px 460px}}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important}}
+</style>
+</head>
+<body data-state="idle">
+<header>
+  <div><h1>JARVIS</h1><time id="clock"></time></div>
+  <span id="conn">IA não verificada</span>
+</header>
+
+<main id="login" hidden>
+  <form id="loginForm">
+    <input id="email" type="email" autocomplete="username" placeholder="E-mail" aria-label="E-mail" required>
+    <input id="pass" type="password" autocomplete="current-password" placeholder="Senha" aria-label="Senha" required>
+    <button id="enter">Entrar</button>
+    <p id="loginErr" role="alert"></p>
+  </form>
+</main>
+
+<main id="app" hidden>
+  <section id="hud">
+    <button id="core" aria-label="Falar ou interromper a fala"><i class="r1"></i><i class="r2"></i><i class="r3"></i><i class="orb"></i></button>
+    <p id="state" aria-live="polite">Aguardando comando</p>
+  </section>
+  <div id="log" aria-live="polite"></div>
+  <form id="bar">
+    <button type="button" id="mic" aria-label="Ativar microfone"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <input id="text" maxlength="4000" placeholder="Digite um comando" aria-label="Comando" autocomplete="off">
+    <button id="send">Enviar</button>
+  </form>
+  <nav>
+    <button id="new">Nova conversa</button>
+    <button data-panel="Histórico">Histórico</button>
+    <button data-panel="Status">Status</button>
+    <button data-panel="Ajustes">Ajustes</button>
+  </nav>
+</main>
+
+<dialog id="sheet">
+  <header><h2 id="sheetTitle"></h2><button id="close">Fechar</button></header>
+  <div id="sheetBody"></div>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+"use strict";
+// Endereço e chave PÚBLICA do projeto. A chave do Gemini fica só no servidor.
+const SUPABASE_URL = "https://vnvptktdphpltpgpmnsi.supabase.co";
+const SUPABASE_KEY = "sb_publishable_mBIPnUCsAjaxrvHbzR6jSw_RGlFP7RG";
+
+const $ = id => document.getElementById(id);
+const LABELS = { idle: "Aguardando comando", listening: "Ouvindo", thinking: "Processando", speaking: "Respondendo", error: "Erro de conexão" };
+const MIC_ERRORS = {
+  "not-allowed": "Microfone bloqueado. Libere a permissão deste site no Chrome.",
+  "no-speech": "Não ouvi nada. Toque no microfone e tente de novo.",
+  "network": "O reconhecimento de voz precisa de internet.",
+  "audio-capture": "Nenhum microfone disponível."
+};
+const pref = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch {} return null; };
+const tts = window.speechSynthesis;
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+let sb, rec = null, conversationId = null, busy = false, speechRun = 0, email = "", lastModel = "ainda sem resposta";
+let soundOn = pref("sound") !== "off";
+let rate = Number(pref("rate")) || 1;
+const activity = [];
+
+const setState = (s, label) => { document.body.dataset.state = s; $("state").textContent = label || LABELS[s]; };
+const setConn = (cls, text) => { $("conn").className = cls; $("conn").textContent = text; };
+const record = text => { activity.unshift(new Date().toLocaleTimeString("pt-BR") + "  " + text); activity.length = Math.min(activity.length, 20); };
+
+function el(tag, text, className) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+function addMessage(role, text) {
+  $("log").querySelector(".hint")?.remove();
+  $("log").append(el("p", text, "msg " + role));
+  if (role === "user" || role === "model") document.body.classList.add("chatting");
+  $("log").scrollTop = $("log").scrollHeight;
+}
+function resetChat() {
+  stopSpeaking();
+  conversationId = null;
+  document.body.classList.remove("chatting");
+  $("log").replaceChildren(el("p", "Diga ou digite “Olá, JARVIS”.", "hint"));
+  setState("idle");
+}
+
+// ----- Voz falada -----
+function stopSpeaking() {
+  speechRun++;
+  tts?.cancel();
+  if (document.body.dataset.state === "speaking") setState("idle");
+}
+function speak(text) {
+  stopSpeaking();
+  if (!soundOn || !tts) return setState("idle");
+  const run = speechRun;
+  const clean = text.replace(/```[\s\S]*?```/g, " trecho de código. ").replace(/[*_#`>]/g, "");
+  const parts = clean.match(/[^.!?\n]{1,180}(?:[.!?\n]+|\s|$)|\S+/g) || [];
+  const voice = tts.getVoices().find(v => /pt[-_]BR/i.test(v.lang));
+  setState(parts.length ? "speaking" : "idle");
+  parts.forEach((part, i) => {
+    const u = new SpeechSynthesisUtterance(part);
+    u.lang = "pt-BR";
+    u.rate = rate;
+    if (voice) u.voice = voice;
+    u.onend = u.onerror = () => { if (run === speechRun && i === parts.length - 1) setState("idle"); };
+    tts.speak(u);
+  });
+}
+
+// ----- Reconhecimento de voz -----
+function toggleMic() {
+  if (!Recognition) return addMessage("erro", "Este navegador não reconhece voz. Abra no Chrome ou use o microfone do teclado.");
+  if (rec) return rec.stop();
+  if (busy) return;
+  stopSpeaking();
+  let finalText = "", failed = false;
+  rec = new Recognition();
+  rec.lang = "pt-BR";
+  rec.interimResults = true;
+  rec.onresult = e => {
+    const heard = Array.from(e.results, r => r[0].transcript).join("");
+    $("text").value = heard;
+    if (e.results[e.results.length - 1].isFinal) finalText = heard;
+  };
+  rec.onerror = e => {
+    failed = true;
+    if (e.error !== "aborted") addMessage("erro", MIC_ERRORS[e.error] || "Falha no reconhecimento de voz.");
+  };
+  rec.onend = () => {
+    rec = null;
+    $("mic").classList.remove("on");
+    setState("idle");
+    if (finalText && !failed) send(finalText);
+  };
+  rec.start();
+  $("mic").classList.add("on");
+  setState("listening");
+  record("Microfone ativado");
+}
+
+// ----- Conversa -----
+async function send(raw) {
+  const text = raw.trim();
+  if (!text || busy) return;
+  busy = true;
+  $("send").disabled = true;
+  stopSpeaking();
+  $("text").value = "";
+  addMessage("user", text);
+  setState("thinking");
+  record("Comando enviado");
+  try {
+    const { data, error } = await sb.functions.invoke("jarvis-ai", { body: { message: text, conversationId } });
+    if (error) {
+      const offline = error.name === "FunctionsFetchError";
+      let message = offline ? "Sem conexão com o servidor. Verifique a internet." : "O servidor não conseguiu responder.";
+      try { message = (await error.context.json()).error || message; } catch {}
+      throw Object.assign(new Error(message), { offline });
+    }
+    conversationId = data.conversationId;
+    lastModel = data.model;
+    setConn("ok", "IA conectada");
+    addMessage("model", data.reply);
+    record("Resposta recebida");
+    if (data.truncated) addMessage("erro", "A resposta foi cortada pelo limite de tamanho.");
+    if (!data.saved) addMessage("erro", "Esta troca não foi salva no histórico.");
+    speak(data.reply);
+  } catch (e) {
+    setConn("bad", "Falha na última chamada");
+    addMessage("erro", e.message);
+    setState("error", e.offline ? "Erro de conexão" : "Não foi possível responder");
+    record("Erro: " + e.message);
+    $("text").value = text;
+  }
+  busy = false;
+  $("send").disabled = false;
+}
+
+// ----- Painéis -----
+function action(label, fn) {
+  const b = el("button", label);
+  b.onclick = fn;
+  return b;
+}
+async function openConversation(id) {
+  if (busy) return;
+  const { data, error } = await sb.from("messages").select("role,content").eq("conversation_id", id).order("id", { ascending: false }).limit(100);
+  if (error) return $("sheetBody").prepend(el("p", "Não foi possível abrir a conversa."));
+  resetChat();
+  conversationId = id;
+  data.reverse().forEach(m => addMessage(m.role, m.content));
+  $("sheet").close();
+  record("Conversa reaberta");
+}
+const PANELS = {
+  async "Histórico"(box) {
+    box.append(el("p", "Carregando…"));
+    const { data, error } = await sb.from("conversations").select("id,title,updated_at").order("updated_at", { ascending: false }).limit(30);
+    box.replaceChildren();
+    if (error) return box.append(el("p", "Não foi possível carregar o histórico."));
+    if (!data.length) return box.append(el("p", "Nenhuma conversa salva ainda."));
+    data.forEach(c => box.append(action(`${c.title} (${new Date(c.updated_at).toLocaleDateString("pt-BR")})`, () => openConversation(c.id))));
+  },
+  "Status"(box) {
+    [
+      "Internet: " + (navigator.onLine ? "disponível" : "indisponível"),
+      "Conta: " + email,
+      "Último modelo usado: " + lastModel,
+      "Reconhecimento de voz: " + (Recognition ? "suportado" : "não suportado"),
+      "Respostas faladas: " + (tts ? "suportadas" : "não suportadas"),
+      "Ainda não conectados: tarefas, agenda, lembretes, pesquisa e dispositivos."
+    ].forEach(line => box.append(el("p", line)));
+    box.append(el("h3", "Atividades desta sessão"));
+    (activity.length ? activity : ["Nenhuma atividade ainda."]).forEach(a => box.append(el("p", a)));
+  },
+  "Ajustes"(box) {
+    const sound = action("", () => {
+      soundOn = !soundOn;
+      pref("sound", soundOn ? "on" : "off");
+      if (!soundOn) stopSpeaking();
+      sound.textContent = "Áudio: " + (soundOn ? "ligado" : "desligado");
+    });
+    sound.textContent = "Áudio: " + (soundOn ? "ligado" : "desligado");
+    const speed = document.createElement("input");
+    Object.assign(speed, { type: "range", min: 0.7, max: 1.5, step: 0.1, value: rate, ariaLabel: "Velocidade da voz" });
+    speed.onchange = () => { rate = Number(speed.value); pref("rate", rate); speak("Esta é a velocidade da minha voz."); };
+    box.append(sound, el("p", "Velocidade da voz"), speed, action("Sair da conta", () => { $("sheet").close(); sb.auth.signOut(); }));
+  }
+};
+
+// ----- Eventos -----
+document.querySelectorAll("[data-panel]").forEach(b => b.onclick = () => {
+  const name = b.dataset.panel;
+  const box = $("sheetBody");
+  $("sheetTitle").textContent = name;
+  box.replaceChildren();
+  $("sheet").showModal();
+  PANELS[name](box);
+});
+$("close").onclick = () => $("sheet").close();
+$("new").onclick = () => { if (!busy) { resetChat(); record("Nova conversa"); } };
+$("mic").onclick = toggleMic;
+$("core").onclick = () => document.body.dataset.state === "speaking" ? stopSpeaking() : toggleMic();
+$("bar").onsubmit = e => { e.preventDefault(); send($("text").value); };
+$("loginForm").onsubmit = async e => {
+  e.preventDefault();
+  $("enter").disabled = true;
+  $("loginErr").textContent = "";
+  const { error } = await sb.auth.signInWithPassword({ email: $("email").value.trim(), password: $("pass").value });
+  if (error) $("loginErr").textContent = error.message === "Invalid login credentials" ? "E-mail ou senha incorretos." : "Não foi possível entrar: " + error.message;
+  else $("pass").value = "";
+  $("enter").disabled = false;
+};
+addEventListener("offline", () => { setConn("bad", "Sem internet"); setState("error"); });
+addEventListener("online", () => { setConn("", "IA não verificada"); setState("idle"); });
+const tick = () => $("clock").textContent = new Date().toLocaleString("pt-BR", { weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+tick();
+setInterval(tick, 10000);
+
+if (window.supabase) {
+  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  resetChat();
+  sb.auth.onAuthStateChange((_event, session) => {
+    const logged = !!session;
+    const changed = email !== (session?.user.email || "");
+    email = session?.user.email || "";
+    $("login").hidden = logged;
+    $("app").hidden = !logged;
+    if (!logged && changed) resetChat();
+  });
+} else {
+  $("login").hidden = false;
+  $("enter").disabled = true;
+  $("loginErr").textContent = "O sistema não carregou. Verifique a internet e recarregue a página.";
+}
+</script>
+</body>
+  </html>
